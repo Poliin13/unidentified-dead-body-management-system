@@ -12,6 +12,7 @@ import '../widgets/sensitive_image_card.dart';
 import '../widgets/gazette_notice_dialog.dart';
 import '../widgets/photo_lightbox_dialog.dart';
 import '../widgets/contact_action_pill.dart';
+import '../widgets/udb_image.dart';
 import 'citizen_tip_dialog.dart';
 
 class PublicDossierView extends StatefulWidget {
@@ -349,8 +350,8 @@ class _PublicDossierViewState extends State<PublicDossierView> {
                                     ),
                                   ),
                                   clipBehavior: Clip.antiAlias,
-                                  child: Image.network(
-                                    p.previewUrl,
+                                  child: UdbImage(
+                                    url: p.previewUrl,
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, _, _) => const Center(child: Icon(Icons.image, size: 18)),
                                   ),

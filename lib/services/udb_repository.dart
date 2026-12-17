@@ -1,4 +1,7 @@
+import 'dart:convert';
+import 'package:flutter/services.dart' show rootBundle;
 import '../models/udb_record.dart';
+import '../models/missing_person_record.dart';
 import '../models/official_access_request.dart';
 import '../models/citizen_report.dart';
 import '../models/citizen_tip.dart';
@@ -53,6 +56,8 @@ class UdbFilterParams {
   final bool? hasDna;
   final String? agency; // 'all', 'CID', 'DMP', 'PBI', 'RAB', 'Railway', 'Highway'
   final String? quickPreset; // 'all', 'withDna', 'withAfis', 'recent', 'floater', 'skeletal'
+  final int? gazetteYear;
+  final int? gazetteIssue;
   final UdbSortOption sortOption;
 
   const UdbFilterParams({
@@ -76,6 +81,8 @@ class UdbFilterParams {
     this.hasDna,
     this.agency,
     this.quickPreset,
+    this.gazetteYear,
+    this.gazetteIssue,
     this.sortOption = UdbSortOption.dateDesc,
   });
 
@@ -100,6 +107,8 @@ class UdbFilterParams {
     bool? hasDna,
     String? agency,
     String? quickPreset,
+    int? gazetteYear,
+    int? gazetteIssue,
     UdbSortOption? sortOption,
   }) {
     return UdbFilterParams(
@@ -123,6 +132,8 @@ class UdbFilterParams {
       hasDna: hasDna ?? this.hasDna,
       agency: agency ?? this.agency,
       quickPreset: quickPreset ?? this.quickPreset,
+      gazetteYear: gazetteYear ?? this.gazetteYear,
+      gazetteIssue: gazetteIssue ?? this.gazetteIssue,
       sortOption: sortOption ?? this.sortOption,
     );
   }
@@ -147,19 +158,134 @@ class UdbFilterParams {
       hasFingerprint != true &&
       hasDna != true &&
       (agency == null || agency == 'all' || agency!.isEmpty) &&
-      (quickPreset == null || quickPreset == 'all' || quickPreset!.isEmpty);
+      (quickPreset == null || quickPreset == 'all' || quickPreset!.isEmpty) &&
+      gazetteYear == null &&
+      gazetteIssue == null;
 }
 
 class UdbRepository {
   final List<UdbRecord> _records = MockData.getInitialRecords();
+  final List<MissingPersonRecord> _missingPersons = [];
   final List<OfficialAccessRequest> _requests = MockData.getInitialRequests();
   final List<CitizenReport> _citizenReports = MockData.getInitialCitizenReports();
   final List<CitizenTip> _tips = [];
+  bool _gazetteLoaded = false;
 
+  bool get isGazetteLoaded => _gazetteLoaded;
   List<UdbRecord> getAllRecords() => List.unmodifiable(_records);
+  List<MissingPersonRecord> getAllMissingPersons() => List.unmodifiable(_missingPersons);
   List<OfficialAccessRequest> getAllRequests() => List.unmodifiable(_requests);
   List<CitizenReport> getAllCitizenReports() => List.unmodifiable(_citizenReports);
   List<CitizenTip> getAllTips() => List.unmodifiable(_tips);
+
+  Future<void> loadGazetteData() async {
+    if (_gazetteLoaded) return;
+    try {
+      final udbRaw = await rootBundle.loadString('assets/data/gazette_udb_records.json');
+      final List<dynamic> udbList = jsonDecode(udbRaw) as List<dynamic>;
+      final existingRefs = _records.map((r) => r.referenceNo).toSet();
+      for (final item in udbList) {
+        final rec = UdbRecord.fromGazetteJson(item as Map<String, dynamic>);
+        if (!existingRefs.contains(rec.referenceNo)) {
+          _records.add(rec);
+          existingRefs.add(rec.referenceNo);
+        }
+      }
+
+      final mpRaw = await rootBundle.loadString('assets/data/gazette_missing_persons.json');
+      final List<dynamic> mpList = jsonDecode(mpRaw) as List<dynamic>;
+      for (final item in mpList) {
+        _missingPersons.add(MissingPersonRecord.fromJson(item as Map<String, dynamic>));
+      }
+      _gazetteLoaded = true;
+    } catch (_) {
+      // Safe fallback in unit tests or environments without bundled assets
+    }
+  }
+
+  List<MissingPersonRecord> filterMissingPersons({
+    String? keywords,
+    String? division,
+    String? district,
+    String? gender,
+    int? year,
+    int? issue,
+  }) {
+    return _missingPersons.where((m) {
+      if (year != null && m.gazetteYear != year) return false;
+      if (issue != null && m.gazetteIssue != issue) return false;
+      if (gender != null && gender.isNotEmpty && m.gender.toLowerCase() != gender.toLowerCase()) return false;
+      if (division != null && division.isNotEmpty && m.division.toLowerCase() != division.toLowerCase()) return false;
+      if (district != null && district.isNotEmpty && m.district.toLowerCase() != district.toLowerCase()) return false;
+      if (keywords != null && keywords.trim().isNotEmpty) {
+        final q = keywords.trim().toLowerCase();
+        final hay = '${m.referenceNo} ${m.name} ${m.guardianName} ${m.address} ${m.thana} ${m.district} ${m.clothing} ${m.lastSeenLocation} ${m.gdCaseReference}'.toLowerCase();
+        if (!hay.contains(q)) return false;
+      }
+      return true;
+    }).toList();
+  }
+
+  List<GazetteIssueSummary> getGazetteIssues() {
+    final Map<String, GazetteIssueSummary> map = {};
+    for (final r in _records) {
+      if (r.gazetteYear == null || r.gazetteIssue == null) continue;
+      final key = '${r.gazetteYear}-${r.gazetteIssue}';
+      final existing = map[key];
+      if (existing == null) {
+        map[key] = GazetteIssueSummary(
+          year: r.gazetteYear!,
+          issue: r.gazetteIssue!,
+          startDate: r.dateFound,
+          endDate: r.dateFound,
+          sourcePdf: r.source,
+          udbCount: 1,
+          missingCount: 0,
+        );
+      } else {
+        map[key] = GazetteIssueSummary(
+          year: existing.year,
+          issue: existing.issue,
+          startDate: existing.startDate,
+          endDate: existing.endDate,
+          sourcePdf: existing.sourcePdf,
+          udbCount: existing.udbCount + 1,
+          missingCount: existing.missingCount,
+        );
+      }
+    }
+    for (final m in _missingPersons) {
+      final key = '${m.gazetteYear}-${m.gazetteIssue}';
+      final existing = map[key];
+      if (existing == null) {
+        map[key] = GazetteIssueSummary(
+          year: m.gazetteYear,
+          issue: m.gazetteIssue,
+          startDate: m.gazetteStartDate,
+          endDate: m.gazetteEndDate,
+          sourcePdf: m.sourcePdf,
+          udbCount: 0,
+          missingCount: 1,
+        );
+      } else {
+        map[key] = GazetteIssueSummary(
+          year: existing.year,
+          issue: existing.issue,
+          startDate: m.gazetteStartDate.isNotEmpty ? m.gazetteStartDate : existing.startDate,
+          endDate: m.gazetteEndDate.isNotEmpty ? m.gazetteEndDate : existing.endDate,
+          sourcePdf: m.sourcePdf.isNotEmpty ? m.sourcePdf : existing.sourcePdf,
+          udbCount: existing.udbCount,
+          missingCount: existing.missingCount + 1,
+        );
+      }
+    }
+    final list = map.values.toList();
+    list.sort((a, b) {
+      final yCmp = b.year.compareTo(a.year);
+      return yCmp != 0 ? yCmp : b.issue.compareTo(a.issue);
+    });
+    return list;
+  }
 
   List<UdbRecord> filterRecords(UdbFilterParams filters) {
     final list = _records.where((record) {
@@ -286,6 +412,14 @@ class UdbRepository {
             if (!cond.contains('skeletal') && !cond.contains('decomposed')) return false;
             break;
         }
+      }
+
+      if (filters.gazetteYear != null && record.gazetteYear != filters.gazetteYear) {
+        return false;
+      }
+
+      if (filters.gazetteIssue != null && record.gazetteIssue != filters.gazetteIssue) {
+        return false;
       }
 
       if (filters.keywords != null && filters.keywords!.trim().isNotEmpty) {

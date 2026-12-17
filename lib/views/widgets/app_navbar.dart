@@ -445,8 +445,8 @@ class AppNavbar extends StatelessWidget {
                   onSelected: (idx) => onNavigate(idx),
                   itemBuilder: (_) => [
                     _dropdownItem(0, loc.tr('Un-Identified Dead Bodies (অজ্ঞাত মৃতদেহ)', 'অজ্ঞাত মৃতদেহ রেজিস্ট্রি')),
-                    _dropdownItem(3, loc.tr('Missing Persons Registry (নিখোঁজ ব্যক্তি)', 'নিখোঁজ ব্যক্তি রেজিস্ট্রি')),
-                    _dropdownItem(0, loc.tr('Un-Identified Persons Found (উদ্ধারকৃত জীবিত ব্যক্তি)', 'উদ্ধারকৃত অজ্ঞাত জীবিত ব্যক্তি')),
+                    _dropdownItem(5, loc.tr('Missing Persons Registry (নিখোঁজ ব্যক্তি)', 'নিখোঁজ ব্যক্তি রেজিস্ট্রি')),
+                    _dropdownItem(6, loc.tr('CIB Gazette Archive (সাপ্তাহিক গেজেট)', 'সিআইবি সাপ্তাহিক গেজেট আর্কাইভ')),
                   ],
                   child: _menuDropdownLabel(loc.tr('VICTIMS (শনাক্তকরণ)', 'শনাক্তকরণ (Victims)')),
                 ),
@@ -470,6 +470,8 @@ class AppNavbar extends StatelessWidget {
                   child: _menuDropdownLabel(loc.tr('STOLEN / SEIZED', 'চুরি ও জব্দকৃত মালামাল')),
                 ),
 
+                _menuItem(loc.tr('MISSING PERSONS', 'নিখোঁজ ব্যক্তি'), 5, Icons.person_search_outlined),
+                _menuItem(loc.tr('GAZETTE ARCHIVE', 'গেজেট আর্কাইভ'), 6, Icons.menu_book_outlined),
                 _menuItem(loc.tr('CROSS-MATCHING ENGINE', 'মিলকরণ ইঞ্জিন'), 3, Icons.compare_arrows_rounded),
                 _menuItem(loc.tr('REPORT FOUND BODY', 'লাশের তথ্য দিন'), 1, Icons.emergency_outlined),
                 _menuItem(loc.tr('IO ACCESS REQUEST', 'পুলিশ কর্মকর্তা আবেদন'), 2, Icons.vpn_key_outlined),

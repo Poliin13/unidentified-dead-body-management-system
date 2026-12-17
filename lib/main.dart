@@ -15,6 +15,8 @@ import 'views/public/public_home_view.dart';
 import 'views/public/public_dossier_view.dart';
 import 'views/public/citizen_report_view.dart';
 import 'views/public/io_access_request_view.dart';
+import 'views/public/missing_persons_view.dart';
+import 'views/public/gazette_archive_view.dart';
 import 'views/official/official_login_view.dart';
 import 'views/official/official_dashboard_view.dart';
 import 'views/official/official_dossier_view.dart';
@@ -71,6 +73,8 @@ class _AppShellState extends State<AppShell> {
   UdbRecord? _selectedPublicRecord;
   UdbRecord? _selectedOfficialRecord;
   String? _prefillToken;
+  int? _missingYearFilter;
+  int? _missingIssueFilter;
 
   static const Duration _idleLimit = Duration(minutes: 15);
   Timer? _idleTimer;
@@ -119,6 +123,8 @@ class _AppShellState extends State<AppShell> {
       _activeNavIndex = index;
       _selectedPublicRecord = null;
       _selectedOfficialRecord = null;
+      _missingYearFilter = null;
+      _missingIssueFilter = null;
     });
   }
 
@@ -191,6 +197,29 @@ class _AppShellState extends State<AppShell> {
               onCancel: () => _navigateTo(0),
             );
           }
+          break;
+        case 5:
+          currentBody = MissingPersonsView(
+            initialYear: _missingYearFilter,
+            initialIssue: _missingIssueFilter,
+          );
+          break;
+        case 6:
+          currentBody = GazetteArchiveView(
+            onOpenUdbForIssue: (year, issue) {
+              context.read<UdbProvider>().filterByGazette(year, issue);
+              _navigateTo(0);
+            },
+            onOpenMissingForIssue: (year, issue) {
+              setState(() {
+                _missingYearFilter = year;
+                _missingIssueFilter = issue;
+                _activeNavIndex = 5;
+                _selectedPublicRecord = null;
+                _selectedOfficialRecord = null;
+              });
+            },
+          );
           break;
         default:
           currentBody = PublicHomeView(

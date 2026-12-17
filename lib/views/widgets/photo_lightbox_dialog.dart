@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../models/forensic_photo.dart';
+import 'udb_image.dart';
 
 class PhotoLightboxDialog extends StatefulWidget {
   final List<ForensicPhoto> photos;
@@ -183,8 +184,8 @@ class _PhotoLightboxDialogState extends State<PhotoLightboxDialog> {
                       minScale: 0.8,
                       maxScale: 4.0,
                       child: Center(
-                        child: Image.network(
-                          currentPhoto.previewUrl,
+                        child: UdbImage(
+                          url: currentPhoto.previewUrl,
                           fit: BoxFit.contain,
                           errorBuilder: (_, _, _) => Container(
                             color: Colors.black,
@@ -383,8 +384,8 @@ class _PhotoLightboxDialogState extends State<PhotoLightboxDialog> {
                                 ),
                               ),
                               clipBehavior: Clip.antiAlias,
-                              child: Image.network(
-                                p.previewUrl,
+                              child: UdbImage(
+                                url: p.previewUrl,
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) =>
                                     const Icon(Icons.image, size: 16),
