@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/udb_record.dart';
+import '../models/missing_person_record.dart';
 import '../services/udb_repository.dart';
 
 class UdbProvider extends ChangeNotifier {
@@ -8,12 +9,42 @@ class UdbProvider extends ChangeNotifier {
   bool _blurSensitive = true;
   String? _selectedCaseReference;
 
+  UdbProvider() {
+    initGazetteData();
+  }
+
+  Future<void> initGazetteData() async {
+    await _repository.loadGazetteData();
+    notifyListeners();
+  }
+
+  bool get isGazetteLoaded => _repository.isGazetteLoaded;
   UdbFilterParams get filters => _filters;
   bool get blurSensitive => _blurSensitive;
   String? get selectedCaseReference => _selectedCaseReference;
   UdbRepository get repository => _repository;
 
   List<UdbRecord> get allRecords => _repository.getAllRecords();
+  List<MissingPersonRecord> get allMissingPersons => _repository.getAllMissingPersons();
+  List<GazetteIssueSummary> get gazetteIssues => _repository.getGazetteIssues();
+
+  List<MissingPersonRecord> filterMissingPersons({
+    String? keywords,
+    String? division,
+    String? district,
+    String? gender,
+    int? year,
+    int? issue,
+  }) {
+    return _repository.filterMissingPersons(
+      keywords: keywords,
+      division: division,
+      district: district,
+      gender: gender,
+      year: year,
+      issue: issue,
+    );
+  }
 
   List<UdbRecord> get filteredRecords => _repository.filterRecords(_filters);
 
@@ -71,6 +102,11 @@ class UdbProvider extends ChangeNotifier {
 
   void resetFilters() {
     _filters = const UdbFilterParams();
+    notifyListeners();
+  }
+
+  void filterByGazette(int year, int issue) {
+    _filters = UdbFilterParams(gazetteYear: year, gazetteIssue: issue);
     notifyListeners();
   }
 

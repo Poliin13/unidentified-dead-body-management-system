@@ -30,6 +30,8 @@ class PublicHomeView extends StatefulWidget {
 class _PublicHomeViewState extends State<PublicHomeView> {
   final _searchController = TextEditingController();
   bool _isTableView = true; // UDBMS Default is Forensic Data Table View
+  int _currentPage = 1;
+  static const int _pageSize = 24;
 
   @override
   void dispose() {
@@ -66,6 +68,10 @@ class _PublicHomeViewState extends State<PublicHomeView> {
     final isDesktop = Responsive.isDesktop(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final records = udb.filteredRecords;
+    final totalPages = (records.length / _pageSize).ceil().clamp(1, 999);
+    final safePage = _currentPage.clamp(1, totalPages);
+    final startIdx = (safePage - 1) * _pageSize;
+    final pagedRecords = records.skip(startIdx).take(_pageSize).toList();
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -102,14 +108,18 @@ class _PublicHomeViewState extends State<PublicHomeView> {
                 const SizedBox(height: 14),
 
                 // 5. Main Records Display (Table view or Grid view)
-                if (records.isNotEmpty)
+                if (records.isNotEmpty) ...[
                   _isTableView
                       ? ForensicTableView(
-                          records: records,
+                          records: pagedRecords,
                           onSelectRecord: widget.onSelectRecord,
                         )
-                      : _buildRecordGrid(isDesktop, records, udb.blurSensitive)
-                else
+                      : _buildRecordGrid(isDesktop, pagedRecords, udb.blurSensitive),
+                  if (totalPages > 1) ...[
+                    const SizedBox(height: 16),
+                    _buildPaginationBar(safePage, totalPages, records.length, isDark, loc),
+                  ],
+                ] else
                   _buildEmptyState(udb, loc),
 
                 const SizedBox(height: 48),
@@ -724,6 +734,11 @@ class _PublicHomeViewState extends State<PublicHomeView> {
             _chip(loc.tr('With Photos Only', 'শুধুমাত্র ছবিযুক্ত'), () => udb.setFilters(f.copyWith(hasPhotosOnly: false))),
           if (f.dateFrom != null || f.dateTo != null)
             _chip('Found Date: ${f.dateFrom ?? "Start"} to ${f.dateTo ?? "End"}', () => udb.setFilters(f.copyWith(dateFrom: '', dateTo: ''))),
+          if (f.gazetteYear != null || f.gazetteIssue != null)
+            _chip(
+              'Gazette: ${f.gazetteYear ?? ""} Issue #${f.gazetteIssue ?? ""}',
+              () => udb.resetFilters(),
+            ),
           TextButton(
             onPressed: () => udb.resetFilters(),
             child: Text(
@@ -746,6 +761,54 @@ class _PublicHomeViewState extends State<PublicHomeView> {
       onDeleted: onRemove,
       visualDensity: VisualDensity.compact,
       padding: const EdgeInsets.symmetric(horizontal: 4),
+    );
+  }
+
+  Widget _buildPaginationBar(int currentPage, int totalPages, int totalItems, bool isDark, LocaleProvider loc) {
+    final start = ((currentPage - 1) * _pageSize) + 1;
+    final end = (currentPage * _pageSize).clamp(0, totalItems);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCardBg : Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: isDark ? AppColors.darkBorder : const Color(0xFFCBD5E1)),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          Text(
+            loc.tr(
+              'Showing $start–$end of $totalItems records (Page $currentPage of $totalPages)',
+              'মোট $totalItemsটি রেকর্ডের মধ্যে $start–$end দেখানো হচ্ছে (পৃষ্ঠা $currentPage / $totalPages)',
+            ),
+            style: TextStyle(
+              color: isDark ? AppColors.darkTextSecondary : AppColors.slate600,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              OutlinedButton.icon(
+                onPressed: currentPage > 1 ? () => setState(() => _currentPage = currentPage - 1) : null,
+                icon: const Icon(Icons.chevron_left, size: 16),
+                label: Text(loc.tr('Previous', 'পূর্ববর্তী')),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: currentPage < totalPages ? () => setState(() => _currentPage = currentPage + 1) : null,
+                icon: const Icon(Icons.chevron_right, size: 16),
+                label: Text(loc.tr('Next', 'পরবর্তী')),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

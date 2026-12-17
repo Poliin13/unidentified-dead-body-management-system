@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
+import 'udb_image.dart';
 
 class SensitiveImageCard extends StatefulWidget {
   final String imageUrl;
@@ -59,8 +60,8 @@ class _SensitiveImageCardState extends State<SensitiveImageCard> {
           fit: StackFit.expand,
           children: [
             // Background Image
-            Image.network(
-              widget.imageUrl,
+            UdbImage(
+              url: widget.imageUrl,
               fit: widget.fit,
               width: double.infinity,
               height: double.infinity,

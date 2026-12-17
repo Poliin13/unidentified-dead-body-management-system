@@ -11,6 +11,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/udb_provider.dart';
 import '../widgets/official_dossier_print_dialog.dart';
 import '../widgets/photo_lightbox_dialog.dart';
+import '../widgets/udb_image.dart';
 
 class OfficialDossierView extends StatefulWidget {
   final UdbRecord record;
@@ -491,8 +492,8 @@ class _OfficialDossierViewState extends State<OfficialDossierView> {
                     if (activePhoto != null) ...[
                       ClipRRect(
                         borderRadius: BorderRadius.circular(10),
-                        child: Image.network(
-                          activePhoto.previewUrl,
+                        child: UdbImage(
+                          url: activePhoto.previewUrl,
                           height: 400,
                           width: double.infinity,
                           fit: BoxFit.cover,
@@ -531,7 +532,7 @@ class _OfficialDossierViewState extends State<OfficialDossierView> {
                                     ),
                                   ),
                                   clipBehavior: Clip.antiAlias,
-                                  child: Image.network(p.previewUrl, fit: BoxFit.cover),
+                                  child: UdbImage(url: p.previewUrl, fit: BoxFit.cover),
                                 ),
                               );
                             },
