@@ -9,7 +9,6 @@ import '../widgets/case_card.dart';
 import '../widgets/app_footer.dart';
 import '../widgets/forensic_table_view.dart';
 import '../widgets/zipnet_filter_dialog.dart';
-import '../widgets/zipnet_search_dialog.dart';
 
 class PublicHomeView extends StatefulWidget {
   final ValueChanged<UdbRecord> onSelectRecord;
@@ -50,17 +49,6 @@ class _PublicHomeViewState extends State<PublicHomeView> {
     );
   }
 
-  void _openSearchDialog(BuildContext context, UdbProvider udb) {
-    showDialog(
-      context: context,
-      builder: (_) => ZipnetSearchDialog(
-        initialFilters: udb.filters,
-        onApply: (f) => udb.setFilters(f),
-        onReset: () => udb.resetFilters(),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final udb = context.watch<UdbProvider>();
@@ -86,30 +74,25 @@ class _PublicHomeViewState extends State<PublicHomeView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // 1. UDBMS Breadcrumbs Navigation
-                _buildBreadcrumbs(isDark, loc),
-
-                const SizedBox(height: 12),
-
-                // 2. UDBMS Section Header with [ Filter ] and [ Search ] Action Buttons
+                // 1. Compact Registry Header + Controls Bar
                 _buildUdbmsPageHeader(context, isDark, isDesktop, udb, loc),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
 
-                // 3. Search Bar & Quick Forensic Presets Toolbar
+                // 2. Search Bar & Quick Forensic Presets Toolbar
                 _buildUdbmsControlsBar(context, isDark, isDesktop, udb, loc),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
 
-                // 4. Active Filters Summary Ribbon (if any active filter)
-                if (!udb.filters.isEmpty)
+                // 3. Active Filters Summary Ribbon (if any active filter)
+                if (!udb.filters.isEmpty) ...[
                   _buildActiveFilterChips(udb, loc),
+                  const SizedBox(height: 10),
+                ],
 
-                const SizedBox(height: 14),
-
-                // 5. Main Records Display (Table view or Grid view)
+                // 4. Main Records Display (Auto Grid on narrow mobile unless desktop)
                 if (records.isNotEmpty) ...[
-                  _isTableView
+                  (_isTableView && !Responsive.isMobile(context))
                       ? ForensicTableView(
                           records: pagedRecords,
                           onSelectRecord: widget.onSelectRecord,
@@ -122,9 +105,9 @@ class _PublicHomeViewState extends State<PublicHomeView> {
                 ] else
                   _buildEmptyState(udb, loc),
 
-                const SizedBox(height: 48),
+                const SizedBox(height: 36),
 
-                // 6. Official UDBMS Footer
+                // 5. Official UDBMS Footer
                 const AppFooter(),
               ],
             ),
@@ -134,44 +117,7 @@ class _PublicHomeViewState extends State<PublicHomeView> {
     );
   }
 
-  // 1. Breadcrumbs Strip
-  Widget _buildBreadcrumbs(bool isDark, LocaleProvider loc) {
-    final textStyle = TextStyle(
-      color: isDark ? AppColors.darkTextMuted : AppColors.slate500,
-      fontSize: 11.5,
-    );
-    final activeStyle = TextStyle(
-      color: isDark ? AppColors.goldBright : const Color(0xFF0F2646),
-      fontSize: 11.5,
-      fontWeight: FontWeight.bold,
-    );
-
-    return Row(
-      children: [
-        Icon(Icons.home, size: 14, color: textStyle.color),
-        const SizedBox(width: 4),
-        Text(loc.tr('Home', 'হোম'), style: textStyle),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 6),
-          child: Icon(Icons.chevron_right, size: 14, color: AppColors.slate400),
-        ),
-        Text(loc.tr('Victims', 'ভিকটিমস'), style: textStyle),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 6),
-          child: Icon(Icons.chevron_right, size: 14, color: AppColors.slate400),
-        ),
-        Text(
-          loc.tr(
-            'Un-Identified Dead Bodies (অজ্ঞাত মৃতদেহ)',
-            'অজ্ঞাত মৃতদেহ রেজিস্ট্রি (UIDB)',
-          ),
-          style: activeStyle,
-        ),
-      ],
-    );
-  }
-
-  // 2. UDBMS Header with prominent [ Filter ] & [ Search ] Buttons
+  // 1. Compact UDBMS Header with [ Filter ], [ Blur ] & View Toggle
   Widget _buildUdbmsPageHeader(
     BuildContext context,
     bool isDark,
@@ -231,12 +177,11 @@ class _PublicHomeViewState extends State<PublicHomeView> {
                       const SizedBox(width: 8),
                       Text(
                         loc.tr('Un-Identified Dead Bodies', 'অজ্ঞাত মৃতদেহ রেজিস্ট্রি'),
-                        style: const TextStyle(
-                          color: Color(0xFF0F2646),
-                          fontSize: 19,
+                        style: TextStyle(
+                          color: isDark ? Colors.white : const Color(0xFF0F2646),
+                          fontSize: 18,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: 0.5,
-                          fontFamily: 'serif',
+                          letterSpacing: 0.2,
                         ),
                       ),
                     ],
@@ -244,17 +189,17 @@ class _PublicHomeViewState extends State<PublicHomeView> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1E3A8A).withValues(alpha: 0.1),
+                      color: isDark ? AppColors.primary.withValues(alpha: 0.25) : const Color(0xFF1E3A8A).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: const Color(0xFF1E3A8A).withValues(alpha: 0.3)),
+                      border: Border.all(color: isDark ? AppColors.primaryBorder : const Color(0xFF1E3A8A).withValues(alpha: 0.3)),
                     ),
                     child: Text(
                       loc.tr(
                         'Total: ${udb.totalRecords} Records',
                         'মোট: ${udb.totalRecords}টি মরদেহ',
                       ),
-                      style: const TextStyle(
-                        color: Color(0xFF1E3A8A),
+                      style: TextStyle(
+                        color: isDark ? const Color(0xFF93C5FD) : const Color(0xFF1E3A8A),
                         fontSize: 10.5,
                         fontWeight: FontWeight.bold,
                       ),
@@ -280,47 +225,53 @@ class _PublicHomeViewState extends State<PublicHomeView> {
             ],
           ),
 
-          // Action Buttons: [ Filter ] and [ Search ] + View Mode
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          // Action Buttons: [ Filter ], [ Blur ], and View Mode
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               // [ Filter ] Button (UDBMS Navy Blue Button)
               ElevatedButton.icon(
                 onPressed: () => _openFilterDialog(context, udb),
                 icon: const Icon(Icons.tune_rounded, size: 15),
                 label: Text(
-                  loc.tr('Filter', 'ফিল্টার'),
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, letterSpacing: 0.3),
+                  loc.tr('Advanced Filter', 'ফিল্টার'),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0F2646),
                   foregroundColor: Colors.white,
-                  elevation: 1,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                 ),
               ),
 
-              const SizedBox(width: 10),
-
-              // [ Search ] Button (UDBMS Amber / Orange Button)
-              ElevatedButton.icon(
-                onPressed: () => _openSearchDialog(context, udb),
-                icon: const Icon(Icons.manage_search_rounded, size: 16),
+              // Sensitive Photo Blur Toggle (contextual to Dead Bodies registry)
+              OutlinedButton.icon(
+                onPressed: () => udb.toggleBlur(),
+                icon: Icon(
+                  udb.blurSensitive ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                  size: 15,
+                  color: udb.blurSensitive ? AppColors.purple : AppColors.primary,
+                ),
                 label: Text(
-                  loc.tr('Search', 'অনুসন্ধান'),
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, letterSpacing: 0.3),
+                  udb.blurSensitive
+                      ? loc.tr('Blur: ON', 'ব্লার: চালু')
+                      : loc.tr('Blur: OFF', 'ব্লার: বন্ধ'),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : const Color(0xFF0F2646),
+                  ),
                 ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFD97706),
-                  foregroundColor: Colors.white,
-                  elevation: 1,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  side: BorderSide(color: isDark ? AppColors.darkBorder : const Color(0xFFCBD5E1)),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                 ),
               ),
-
-              const SizedBox(width: 14),
 
               // View Mode Toggle (Table / Grid)
               Container(
@@ -338,19 +289,23 @@ class _PublicHomeViewState extends State<PublicHomeView> {
                       icon: Icon(
                         Icons.table_rows_rounded,
                         size: 16,
-                        color: _isTableView ? const Color(0xFF0F2646) : AppColors.slate400,
+                        color: _isTableView
+                            ? (isDark ? AppColors.goldBright : const Color(0xFF0F2646))
+                            : AppColors.slate400,
                       ),
-                      tooltip: loc.tr('Table View (UDBMS Default)', 'টেবিল ভিউ'),
+                      tooltip: loc.tr('Table View', 'টেবিল ভিউ'),
                       padding: const EdgeInsets.all(6),
                       constraints: const BoxConstraints(),
                       onPressed: () => setState(() => _isTableView = true),
                     ),
-                    Container(width: 1, height: 16, color: const Color(0xFFCBD5E1)),
+                    Container(width: 1, height: 16, color: isDark ? AppColors.darkBorder : const Color(0xFFCBD5E1)),
                     IconButton(
                       icon: Icon(
                         Icons.grid_view_rounded,
                         size: 16,
-                        color: !_isTableView ? const Color(0xFF0F2646) : AppColors.slate400,
+                        color: !_isTableView
+                            ? (isDark ? AppColors.goldBright : const Color(0xFF0F2646))
+                            : AppColors.slate400,
                       ),
                       tooltip: loc.tr('Card Grid View', 'কার্ড গ্রিড ভিউ'),
                       padding: const EdgeInsets.all(6),
@@ -473,8 +428,8 @@ class _PublicHomeViewState extends State<PublicHomeView> {
               children: [
                 Text(
                   loc.tr('Quick Filters: ', 'দ্রুত ফিল্টার: '),
-                  style: const TextStyle(
-                    color: Color(0xFF0F2646),
+                  style: TextStyle(
+                    color: isDark ? AppColors.darkTextSecondary : const Color(0xFF0F2646),
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                   ),

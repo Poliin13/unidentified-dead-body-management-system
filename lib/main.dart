@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'core/theme/app_theme.dart';
 import 'models/udb_record.dart';
+import 'services/udb_repository.dart';
 import 'providers/auth_provider.dart';
 import 'providers/udb_provider.dart';
 import 'providers/request_provider.dart';
@@ -202,6 +203,15 @@ class _AppShellState extends State<AppShell> {
           currentBody = MissingPersonsView(
             initialYear: _missingYearFilter,
             initialIssue: _missingIssueFilter,
+            onFindMatches: (m) {
+              context.read<UdbProvider>().setFilters(
+                    UdbFilterParams(
+                      gender: m.gender,
+                      division: m.division,
+                    ),
+                  );
+              _navigateTo(0);
+            },
           );
           break;
         case 6:

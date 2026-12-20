@@ -122,13 +122,17 @@ class _ForensicTableViewState extends State<ForensicTableView> {
                   icon: Icon(
                     allExpanded ? Icons.unfold_less_rounded : Icons.unfold_more_rounded,
                     size: 16,
-                    color: const Color(0xFF0F2646),
+                    color: isDark ? AppColors.goldBright : const Color(0xFF0F2646),
                   ),
                   label: Text(
                     allExpanded
                         ? loc.tr('Collapse All', 'সবগুলো সংক্ষেপ করুন')
                         : loc.tr('Expand All (+)', 'সবগুলো বিস্তারিত দেখুন (+)'),
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0F2646)),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? AppColors.goldBright : const Color(0xFF0F2646),
+                    ),
                   ),
                 ),
               ],
@@ -251,8 +255,8 @@ class _ForensicTableViewState extends State<ForensicTableView> {
                                     children: [
                                       Text(
                                         record.referenceNo,
-                                        style: const TextStyle(
-                                          color: Color(0xFF0F2646),
+                                        style: TextStyle(
+                                          color: isDark ? const Color(0xFF93C5FD) : const Color(0xFF0F2646),
                                           fontWeight: FontWeight.w800,
                                           fontSize: 12,
                                         ),

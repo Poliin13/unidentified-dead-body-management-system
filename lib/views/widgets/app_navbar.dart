@@ -185,32 +185,12 @@ class AppNavbar extends StatelessWidget {
                   ),
                 ),
 
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: Text('|', style: TextStyle(color: Colors.white38, fontSize: 11)),
-                ),
-
-                // Quick Login / Officer Status
-                if (!auth.isAuthenticated)
-                  InkWell(
-                    onTap: () => onNavigate(4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.lock_outline, color: Colors.white, size: 13),
-                        const SizedBox(width: 4),
-                        Text(
-                          loc.tr('Police Login', 'পুলিশ লগইন'),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                else
+                // Authenticated Officer Status / Logout (Login button is in main navbar)
+                if (auth.isAuthenticated) ...[
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8),
+                    child: Text('|', style: TextStyle(color: Colors.white38, fontSize: 11)),
+                  ),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -249,6 +229,7 @@ class AppNavbar extends StatelessWidget {
                       ),
                     ],
                   ),
+                ],
               ],
             ),
           ),
@@ -426,7 +407,7 @@ class AppNavbar extends StatelessWidget {
           ),
         ),
 
-        // 3. MAIN NAVIGATION MENU BAR (Full Width Dark Navy Bar)
+        // 3. MAIN NAVIGATION MENU BAR (Clean Compact Govt Tabs)
         Container(
           color: const Color(0xFF0A1D37),
           padding: EdgeInsets.symmetric(horizontal: width > 900 ? 20 : 8),
@@ -434,90 +415,14 @@ class AppNavbar extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _menuItem(loc.tr('HOME', 'হোম'), 0, Icons.home_outlined),
-
-                // VICTIMS Dropdown
-                PopupMenuButton<int>(
-                  tooltip: loc.tr('Victims Registry', 'শনাক্তকরণ ও রেজিস্ট্রি'),
-                  offset: const Offset(0, 42),
-                  color: const Color(0xFF0A1D37),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                  onSelected: (idx) => onNavigate(idx),
-                  itemBuilder: (_) => [
-                    _dropdownItem(0, loc.tr('Un-Identified Dead Bodies (অজ্ঞাত মৃতদেহ)', 'অজ্ঞাত মৃতদেহ রেজিস্ট্রি')),
-                    _dropdownItem(5, loc.tr('Missing Persons Registry (নিখোঁজ ব্যক্তি)', 'নিখোঁজ ব্যক্তি রেজিস্ট্রি')),
-                    _dropdownItem(6, loc.tr('CIB Gazette Archive (সাপ্তাহিক গেজেট)', 'সিআইবি সাপ্তাহিক গেজেট আর্কাইভ')),
-                  ],
-                  child: _menuDropdownLabel(loc.tr('VICTIMS (শনাক্তকরণ)', 'শনাক্তকরণ (Victims)')),
-                ),
-
-                // VEHICLES / PROPERTY Dropdown
-                PopupMenuButton<String>(
-                  tooltip: loc.tr('Vehicles & Property', 'যানবাহন ও মালামাল'),
-                  offset: const Offset(0, 42),
-                  color: const Color(0xFF0A1D37),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                  onSelected: (val) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('$val module integrated with National Police DB.')),
-                    );
-                  },
-                  itemBuilder: (_) => [
-                    _dropdownItemString(loc.tr('Stolen Vehicles (চুরি যাওয়া যানবাহন)', 'চুরি যাওয়া যানবাহন ডাটাবেজ')),
-                    _dropdownItemString(loc.tr('Un-claimed / Seized Vehicles (জব্দকৃত যানবাহন)', 'জব্দকৃত বেওয়ারিশ যানবাহন')),
-                    _dropdownItemString(loc.tr('Missing Mobiles (হারানো মোবাইল ফোন)', 'হারানো মোবাইল ফোন (GD Track)')),
-                  ],
-                  child: _menuDropdownLabel(loc.tr('STOLEN / SEIZED', 'চুরি ও জব্দকৃত মালামাল')),
-                ),
-
+                _menuItem(loc.tr('DEAD BODIES', 'অজ্ঞাত মৃতদেহ'), 0, Icons.assignment_ind_outlined),
                 _menuItem(loc.tr('MISSING PERSONS', 'নিখোঁজ ব্যক্তি'), 5, Icons.person_search_outlined),
                 _menuItem(loc.tr('GAZETTE ARCHIVE', 'গেজেট আর্কাইভ'), 6, Icons.menu_book_outlined),
-                _menuItem(loc.tr('CROSS-MATCHING ENGINE', 'মিলকরণ ইঞ্জিন'), 3, Icons.compare_arrows_rounded),
-                _menuItem(loc.tr('REPORT FOUND BODY', 'লাশের তথ্য দিন'), 1, Icons.emergency_outlined),
-                _menuItem(loc.tr('IO ACCESS REQUEST', 'পুলিশ কর্মকর্তা আবেদন'), 2, Icons.vpn_key_outlined),
+                _menuItem(loc.tr('CROSS-MATCHING', 'মিলকরণ ইঞ্জিন'), 3, Icons.compare_arrows_rounded),
+                _menuItem(loc.tr('REPORT BODY', 'তথ্য দিন'), 1, Icons.emergency_outlined),
+                _menuItem(loc.tr('IO ACCESS', 'অফিসার আবেদন'), 2, Icons.vpn_key_outlined),
 
-                const SizedBox(width: 16),
-
-                // Sensitive Photo Blur Global Toggle
-                Consumer<UdbProvider>(
-                  builder: (context, udb, _) {
-                    return InkWell(
-                      onTap: () => udb.toggleBlur(),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        margin: const EdgeInsets.symmetric(vertical: 6),
-                        decoration: BoxDecoration(
-                          color: udb.blurSensitive ? const Color(0xFF2E1065) : const Color(0xFF1E3A8A),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              udb.blurSensitive ? Icons.visibility_off : Icons.visibility,
-                              color: Colors.white,
-                              size: 13,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              udb.blurSensitive
-                                  ? loc.tr('Photos: Blur ON', 'ছবি ব্লার: চালু')
-                                  : loc.tr('Photos: Blur OFF', 'ছবি ব্লার: বন্ধ'),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
 
                 // Police Portal
                 _menuItem(
@@ -566,50 +471,6 @@ class AppNavbar extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _menuDropdownLabel(String title) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.3,
-            ),
-          ),
-          const SizedBox(width: 4),
-          const Icon(Icons.arrow_drop_down, color: Colors.white70, size: 16),
-        ],
-      ),
-    );
-  }
-
-  PopupMenuItem<int> _dropdownItem(int value, String text) {
-    return PopupMenuItem<int>(
-      value: value,
-      height: 38,
-      child: Text(
-        text,
-        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
-      ),
-    );
-  }
-
-  PopupMenuItem<String> _dropdownItemString(String text) {
-    return PopupMenuItem<String>(
-      value: text,
-      height: 38,
-      child: Text(
-        text,
-        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
       ),
     );
   }
