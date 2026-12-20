@@ -183,17 +183,16 @@ class UdbRepository {
     try {
       final udbRaw = await rootBundle.loadString('assets/data/gazette_udb_records.json');
       final List<dynamic> udbList = jsonDecode(udbRaw) as List<dynamic>;
-      final existingRefs = _records.map((r) => r.referenceNo).toSet();
-      for (final item in udbList) {
-        final rec = UdbRecord.fromGazetteJson(item as Map<String, dynamic>);
-        if (!existingRefs.contains(rec.referenceNo)) {
-          _records.add(rec);
-          existingRefs.add(rec.referenceNo);
+      if (udbList.isNotEmpty) {
+        _records.clear();
+        for (final item in udbList) {
+          _records.add(UdbRecord.fromGazetteJson(item as Map<String, dynamic>));
         }
       }
 
       final mpRaw = await rootBundle.loadString('assets/data/gazette_missing_persons.json');
       final List<dynamic> mpList = jsonDecode(mpRaw) as List<dynamic>;
+      _missingPersons.clear();
       for (final item in mpList) {
         _missingPersons.add(MissingPersonRecord.fromJson(item as Map<String, dynamic>));
       }

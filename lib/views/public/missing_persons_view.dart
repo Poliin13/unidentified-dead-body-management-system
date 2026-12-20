@@ -13,11 +13,13 @@ import '../widgets/udb_image.dart';
 class MissingPersonsView extends StatefulWidget {
   final int? initialYear;
   final int? initialIssue;
+  final ValueChanged<MissingPersonRecord>? onFindMatches;
 
   const MissingPersonsView({
     super.key,
     this.initialYear,
     this.initialIssue,
+    this.onFindMatches,
   });
 
   @override
@@ -518,6 +520,31 @@ class _MissingPersonsViewState extends State<MissingPersonsView> {
                         target: m.officerPhone,
                         isEmergency: true,
                       ),
+                      if (widget.onFindMatches != null) ...[
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              widget.onFindMatches!(m);
+                            },
+                            icon: const Icon(Icons.compare_arrows_rounded, size: 16),
+                            label: Text(
+                              loc.tr(
+                                'Search Matching Dead Bodies (${m.gender}, ${m.division})',
+                                'সম্ভাব্য অজ্ঞাত মৃতদেহের সাথে মিল খুঁজুন (${m.division})',
+                              ),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF0F2646),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

@@ -83,8 +83,8 @@ class AppFooter extends StatelessWidget {
                     children: [
                       Text(
                         loc.tr('EMERGENCY & HELPLINE', 'জরুরি যোগাযোগ ও হেল্পলাইন'),
-                        style: const TextStyle(
-                          color: Color(0xFF0F2646),
+                        style: TextStyle(
+                          color: isDark ? AppColors.goldBright : const Color(0xFF0F2646),
                           fontWeight: FontWeight.w800,
                           fontSize: 11,
                           letterSpacing: 0.5,
